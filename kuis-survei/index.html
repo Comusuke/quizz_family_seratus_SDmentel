@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kuis Survei</title>
+<meta name="claude:search" content="Permainan kuis survei ala acara TV keluarga dengan papan jawaban yang bisa dibuka satu per satu. Pembawa acara bisa mengganti soal dan jawaban beserta poinnya, menambah beberapa tim, memberi tanda salah, dan membagi poin ke tim. Tampilan panggung biru dengan ubin jawaban kuning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e9eefc;--ink:#0a1f5c;--muted:#4a5a8a;--card:#fff;--line:#c9d3f2;
+--stage:#0d2a85;--tile:#1747c9;--gold:#ffc61a;--red:#e5322d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#060f30;--ink:#e6ecff;--muted:#9fb0e0;--card:#0d1a48;--line:#22357a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#060f30;--ink:#e6ecff;--muted:#9fb0e0;--card:#0d1a48;--line:#22357a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font:28px Bungee,Impact,sans-serif;margin:0;color:var(--ink)}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.on,.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.stage{background:var(--stage);border-radius:18px;padding:18px;color:#fff;position:relative;overflow:hidden}
+.q{font-size:clamp(20px,3.5vw,30px);font-weight:800;text-align:center;margin:4px 0 14px}
+.meta{display:flex;justify-content:space-between;color:#b9c8ff;font-weight:700}
+.pool{font:22px Bungee,Impact,sans-serif;color:var(--gold)}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.board{grid-template-columns:1fr}}
+.tile{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:8px 14px;border-radius:10px;background:var(--tile);border:2px solid #4f78ec;color:#fff;font-size:18px;text-align:left}
+.tile.hid{justify-content:center;font:24px Bungee,Impact,sans-serif;color:var(--gold)}
+.tile.open{background:var(--gold);color:#0a1f5c;border-color:var(--gold);animation:flip .35s}
+.tile b{font-family:Bungee,Impact,sans-serif}
+@keyframes flip{from{transform:rotateX(90deg)}to{transform:none}}
+.strikes{text-align:center;font:34px Bungee,Impact,sans-serif;color:var(--red);min-height:44px;letter-spacing:6px}
+.bigx{position:absolute;inset:0;display:none;place-items:center;font:min(40vw,260px) Bungee,Impact,sans-serif;color:var(--red);background:rgba(0,0,0,.35)}
+.bigx.show{display:grid}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:16px}
+.team{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
+.team h3{margin:0 0 4px;font-size:18px}
+.score{font:34px Bungee,Impact,sans-serif}
+.team .row{margin-top:6px}
+.team button{padding:6px 10px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.panel h2{margin:0 0 10px;font-size:20px}
+input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.ans{display:grid;grid-template-columns:28px 1fr 90px auto;gap:6px;margin-top:6px}
+.trow{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:6px}
+.hint{color:var(--muted);font-size:14px}
+.pick button{background:var(--tile);color:#fff;border-color:#4f78ec}
+.pick button.on{background:var(--gold);color:#0a1f5c;border-color:var(--gold)}
+.team.act{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.keyp{margin-top:14px;border-color:var(--gold)}
+.keyp ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.keyp li button{width:100%;text-align:left}
+.keyp li button:disabled{opacity:.45;text-decoration:line-through}
+.ans b{align-self:center;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Kuis Survei</h1>
+<div class="row" style="margin:0"><button id="tabMain" class="on">Main</button><button id="tabSet">Atur soal & tim</button><button id="snd">🔊 Suara</button></div></header>
+<main id="app"></main>
+</div>
+<script>
+const DEF={teams:[{name:"Tim Merah",score:0},{name:"Tim Biru",score:0}],cur:0,qs:[
+{q:"Sebutkan makanan yang biasa dimakan saat sarapan",a:[{t:"Nasi goreng",p:35},{t:"Roti",p:25},{t:"Bubur ayam",p:18},{t:"Mi instan",p:10},{t:"Gorengan",p:7},{t:"Lontong sayur",p:5}]},
+{q:"Sebutkan benda yang selalu dibawa saat keluar rumah",a:[{t:"HP",p:40},{t:"Dompet",p:28},{t:"Kunci",p:15},{t:"Masker",p:9},{t:"Helm",p:8}]},
+{q:"Sebutkan hewan yang sering dipelihara di rumah",a:[{t:"Kucing",p:45},{t:"Ayam",p:20},{t:"Ikan",p:16},{t:"Burung",p:12},{t:"Anjing",p:7}]}]};
+let S;try{S=JSON.parse(localStorage.getItem("kuis"))}catch(e){}
+if(!S||!S.qs)S=structuredClone(DEF);
+let R={open:[],x:0,pool:0},view="main",showKey=false,active=0;
+const save=()=>{try{localStorage.setItem("kuis",JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const app=document.getElementById("app");
+function newRound(){R={open:[],x:0,pool:0}}
+function render(){
+ document.getElementById("tabMain").className=view=="main"?"on":"";
+ document.getElementById("tabSet").className=view=="set"?"on":"";
+ if(isKey()){keyView();return}
+ view=="main"?game():setup();
+ if(view=="main")pushLive();
+}
+function game(){
+ if(!S.qs.length){app.innerHTML='<div class="panel">Belum ada soal. Buka “Atur soal & tim” untuk menambahkan.</div>';return}
+ if(S.cur>=S.qs.length)S.cur=0;
+ if(active>=S.teams.length)active=0;
+ const Q=S.qs[S.cur];
+ app.innerHTML=`<section class="stage">
+ <div class="meta"><span>Soal ${S.cur+1} dari ${S.qs.length}</span><span>Giliran: <span class="pool">${esc(S.teams[active]?.name||"")}</span></span></div>
+ <div class="row pick" style="justify-content:center;margin:6px 0 10px">${S.teams.map((t,i)=>`<button data-act="${i}" class="${i==active?"on":""}">${esc(t.name)}</button>`).join("")}</div>
+ <p class="q">${esc(Q.q)}</p>
+ <div class="board">${Q.a.map((a,i)=>R.open.includes(i)
+  ?`<button class="tile open" disabled><span>${esc(a.t)}</span><b>${a.p}</b></button>`
+  :`<button class="tile hid" data-r="${i}" aria-label="Buka jawaban ${i+1}">${i+1}</button>`).join("")}</div>
+ <div class="strikes">${"✕".repeat(R.x)}</div>
+ <div class="row" style="justify-content:center">
+  <button class="danger" id="wrong">✕ Salah</button>
+  <button id="key">${showKey?"Sembunyikan kunci":"Lihat kunci jawaban"}</button>
+  <button id="all">Buka semua</button>
+  <button id="prev">Soal sebelumnya</button>
+  <button class="primary" id="next">Soal berikutnya</button>
+ </div>
+ <div class="bigx" id="bigx">✕</div></section>
+ ${showKey?`<div class="panel keyp"><h2>Kunci jawaban (khusus pembawa acara)</h2><ol>${Q.a.map((a,i)=>`<li><button data-k="${i}" ${R.open.includes(i)?"disabled":""}>Kotak ${i+1}: ${esc(a.t)} (${a.p} poin)</button></li>`).join("")}</ol><p class="hint">Klik jawaban di sini untuk langsung membuka kotaknya.</p></div>`:""}
+ <div class="teams">${S.teams.map((t,i)=>`<div class="team${i==active?" act":""}"><h3>${esc(t.name)}${i==active?" (menjawab)":""}</h3><div class="score">${t.score}</div>
+  <div class="row"><button data-adj="${i},-10">−10</button><button data-adj="${i},-1">−1</button><button data-adj="${i},1">+1</button><button data-adj="${i},10">+10</button></div></div>`).join("")}</div>
+ <p class="hint">Pilih tim yang sedang menjawab, lalu klik kotak yang ditebak benar. Poinnya langsung masuk ke tim itu. Tanda ✕ kembali nol saat giliran pindah tim. Setelah salah 3 kali, giliran otomatis pindah ke tim berikutnya.<br>Kunci di HP: buka alamat situs ini di HP dengan tambahan <b>/kunci</b> di belakangnya.</p>`;
+ app.querySelector("#key").onclick=()=>{showKey=!showKey;render()};
+ app.querySelectorAll("[data-r],[data-k]").forEach(b=>b.onclick=()=>{const i=+(b.dataset.r??b.dataset.k);if(R.open.includes(i))return;R.open.push(i);SFX.ding();if(S.teams[active])S.teams[active].score+=+Q.a[i].p||0;save();render()});
+ app.querySelector("#wrong").onclick=()=>{R.x=Math.min(3,R.x+1);const out=R.x>=3;out?SFX.out():SFX.buzz();render();const x=document.getElementById("bigx");if(out)x.textContent="✕✕✕";x.classList.add("show");setTimeout(()=>{if(out&&S.teams.length){active=(active+1)%S.teams.length;R.x=0;SFX.turn();render()}else x.classList.remove("show")},out?1400:900)};
+ app.querySelector("#all").onclick=()=>{R.open=Q.a.map((_,i)=>i);SFX.all();render()};
+ app.querySelector("#prev").onclick=()=>{S.cur=(S.cur-1+S.qs.length)%S.qs.length;newRound();SFX.next();save();render()};
+ app.querySelector("#next").onclick=()=>{S.cur=(S.cur+1)%S.qs.length;newRound();SFX.next();save();render()};
+ app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{active=+b.dataset.act;R.x=0;SFX.turn();render()});
+ app.querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.adj.split(",");S.teams[+i].score+=+v;save();render()});
+}
+function setup(){
+ app.innerHTML=`<div class="panel"><h2>Tim</h2>
+ ${S.teams.map((t,i)=>`<div class="trow"><input data-tn="${i}" value="${esc(t.name)}" aria-label="Nama tim"><button data-tdel="${i}">Hapus</button></div>`).join("")}
+ <div class="row"><button class="primary" id="addT">Tambah tim</button><button id="resetS">Nol-kan semua skor</button></div></div>
+ <div class="panel"><h2>Soal & jawaban</h2><p class="hint">Isi jawaban dari yang poinnya paling besar. Semua perubahan tersimpan otomatis di browser ini.</p>
+ ${S.qs.map((q,i)=>`<div class="panel" style="background:var(--bg)">
+  <textarea data-q="${i}" rows="2" aria-label="Teks soal">${esc(q.q)}</textarea>
+  ${q.a.map((a,j)=>`<div class="ans"><b>${j+1}</b><input data-at="${i},${j}" value="${esc(a.t)}" placeholder="Jawaban"><input type="number" data-ap="${i},${j}" value="${a.p}" aria-label="Poin"><button data-adel="${i},${j}">✕</button></div>`).join("")}
+  <div class="row"><button data-aadd="${i}">Tambah jawaban</button><button class="danger" data-qdel="${i}">Hapus soal</button></div></div>`).join("")}
+ <div class="row"><button class="primary" id="addQ">Tambah soal</button><button id="resetAll">Kembalikan contoh awal</button></div></div>`;
+ const on=(sel,ev,fn)=>app.querySelectorAll(sel).forEach(e=>e[ev]=()=>fn(e));
+ on("[data-tn]","oninput",e=>{S.teams[+e.dataset.tn].name=e.value;save()});
+ on("[data-tdel]","onclick",e=>{if(S.teams.length>1){S.teams.splice(+e.dataset.tdel,1);save();render()}});
+ on("#addT","onclick",()=>{S.teams.push({name:"Tim "+(S.teams.length+1),score:0});save();render()});
+ on("#resetS","onclick",()=>{S.teams.forEach(t=>t.score=0);save();render()});
+ on("[data-q]","oninput",e=>{S.qs[+e.dataset.q].q=e.value;save()});
+ on("[data-at]","oninput",e=>{const[i,j]=e.dataset.at.split(",");S.qs[i].a[j].t=e.value;save()});
+ on("[data-ap]","oninput",e=>{const[i,j]=e.dataset.ap.split(",");S.qs[i].a[j].p=+e.value||0;save()});
+ on("[data-adel]","onclick",e=>{const[i,j]=e.dataset.adel.split(",");S.qs[i].a.splice(j,1);save();render()});
+ on("[data-aadd]","onclick",e=>{S.qs[+e.dataset.aadd].a.push({t:"",p:0});save();render()});
+ on("[data-qdel]","onclick",e=>{S.qs.splice(+e.dataset.qdel,1);save();render()});
+ on("#addQ","onclick",()=>{S.qs.push({q:"Soal baru",a:[{t:"",p:0}]});save();render()});
+ on("#resetAll","onclick",()=>{S=structuredClone(DEF);newRound();save();render()});
+}
+let AC,mute=false;
+function tone(f,d,type="sine",t0=0,vol=.25,hold=0){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);if(hold)g.gain.setValueAtTime(vol,t+d*hold);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function clap(t0,vol){if(mute||!AC)return;const n=AC.sampleRate*.08,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type="bandpass";f.frequency.value=1200+Math.random()*1500;g.gain.value=vol;s.connect(f).connect(g).connect(AC.destination);s.start(AC.currentTime+t0)}
+function tetot(t0=0){tone(415,.2,"sawtooth",t0,.35,.8);tone(419,.2,"square",t0,.2,.8);tone(196,.75,"sawtooth",t0+.22,.4,.75);tone(199,.75,"square",t0+.22,.25,.75)}
+const SFX={ding:()=>{[1047,1319,1568].forEach(f=>tone(f,.9,"triangle",0,.18));[1568,2093,2637,3136].forEach((f,i)=>tone(f,.35,"sine",.18+i*.07,.15));for(let i=0;i<28;i++)clap(.3+Math.random()*1.3,.5*(1-i/34))},
+ buzz:()=>tetot(),
+ out:()=>{tetot();tetot(1.05)},
+ next:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.28,"triangle",i*.09))},
+ all:()=>{[1047,784,659,523].forEach((f,i)=>tone(f,.3,"sine",i*.08))},
+ turn:()=>{tone(660,.15,"square",0,.12);tone(990,.3,"square",.15,.12)}};
+let DB=null,live=null,tmr,subL=false,subD=false;
+function pushLive(){const L={cur:S.cur,n:S.qs.length,q:S.qs[S.cur]||null,open:R.open,x:R.x,active:S.teams[active]?.name||"",teams:S.teams,ts:Date.now()};
+ try{localStorage.setItem("kuisLive",JSON.stringify(L))}catch(e){}
+ clearTimeout(tmr);tmr=setTimeout(()=>{DB&&DB.doc("live/state").set(L).catch(()=>{});fetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(L)}).catch(()=>{})},250)}
+function isKey(){return location.hash=="#kunci"||location.pathname.replace(/\/$/,"").endsWith("/kunci")}
+let polling=false;function poll(){if(polling)return;polling=true;setInterval(async()=>{try{const d=await(await fetch("/api/state",{cache:"no-store"})).json();if(d&&d.ts&&(!live||d.ts>live.ts)){live=d;render()}}catch(e){}},1000)}
+function sub(){
+ if(!subL){subL=true;try{live=JSON.parse(localStorage.getItem("kuisLive"))}catch(e){}
+  window.addEventListener("storage",e=>{if(e.key=="kuisLive"){try{live=JSON.parse(e.newValue)}catch(x){}render()}})}
+ if(DB&&!subD){subD=true;DB.doc("live/state").onSnapshot(s=>{if(s.exists){const d=s.data();if(!live||d.ts>=live.ts){live=d;render()}}},()=>{})}}
+function keyView(){document.querySelector("header").style.display="none";sub();poll();const L=live;
+ if(!L||!L.q){app.innerHTML='<div class="panel">Menunggu layar permainan dibuka…</div>';return}
+ app.innerHTML=`<div class="panel keyp" style="margin-top:0"><p class="hint">Soal ${L.cur+1} dari ${L.n} | Giliran: <b>${esc(L.active)}</b> | Salah: ${L.x}</p>
+ <h2>${esc(L.q.q)}</h2><ol>${L.q.a.map((a,i)=>`<li><button ${L.open.includes(i)?"disabled":""}>Kotak ${i+1}: ${esc(a.t)} (${a.p} poin)</button></li>`).join("")}</ol>
+ <p class="hint">${L.teams.map(t=>esc(t.name)+": "+t.score).join(" | ")}</p></div>`}
+Promise.resolve(window.claude?.use?.("db")).then(d=>{if(!d)return;DB=d;isKey()?sub():pushLive()}).catch(()=>{});
+window.addEventListener("hashchange",()=>{document.querySelector("header").style.display="";render()});
+document.getElementById("snd").onclick=e=>{mute=!mute;e.target.textContent=mute?"🔇 Suara mati":"🔊 Suara"};
+document.getElementById("tabMain").onclick=()=>{view="main";newRound();render()};
+document.getElementById("tabSet").onclick=()=>{view="set";render()};
+render();
+</script>
+</body>
+</html>

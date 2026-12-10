@@ -1,0 +1,16 @@
+CARA HOSTING KE VERCEL
+
+1. Upload folder ini ke repository GitHub baru.
+2. Di vercel.com: Add New > Project > pilih repository tersebut > Deploy.
+3. Agar layar kunci di HP tersinkron:
+   - Buka project di Vercel > tab Storage > Create Database > pilih Upstash (Redis) > paket Free.
+   - Hubungkan (Connect) database itu ke project ini.
+   - Buka tab Deployments > Redeploy.
+4. Pakai:
+   - Layar permainan : https://nama-project.vercel.app
+   - Kunci di HP     : https://nama-project.vercel.app/kunci
+
+Catatan:
+- Tanpa langkah 3, permainan tetap jalan, hanya kunci di HP yang tidak tersinkron.
+- Soal, tim, dan skor disimpan di browser perangkat yang menjalankan layar permainan.
+- Siapa pun yang tahu alamat /kunci bisa melihat kunci jawaban, jadi jangan bagikan alamatnya.
